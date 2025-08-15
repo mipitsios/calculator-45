@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<title>Delivery 45 - Υπολογιστής Κόστους</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(to bottom, #f0f4f7, #ffffff);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+  }
+
+  h2 {
+    color: #2c3e50;
+    margin-bottom: 30px;
+    text-align: center;
+  }
+
+  label {
+    font-weight: bold;
+    margin-top: 10px;
+  }
+
+  select, button {
+    padding: 10px;
+    margin: 5px 0;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    font-size: 16px;
+    width: 250px;
+    transition: all 0.3s ease;
+  }
+
+  select:hover {
+    border-color: #2980b9;
+    box-shadow: 0 0 10px rgba(41,128,185,0.2);
+    transform: scale(1.02);
+  }
+
+  button {
+    background-color: #2980b9;
+    color: white;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background-color: #3498db;
+    transform: scale(1.05);
+  }
+
+  button:active {
+    transform: scale(0.98);
+  }
+
+  #result {
+    margin-top: 25px;
+    font-weight: bold;
+    font-size: 18px;
+    color: #e74c3c;
+    opacity: 0;
+    transform: translateY(-10px);
+    transition: all 0.6s ease;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  #mapIcon {
+    width: 24px;
+    height: 24px;
+    background: url('https://cdn-icons-png.flaticon.com/512/684/684908.png') no-repeat center center;
+    background-size: contain;
+    animation: bounce 1s infinite alternate;
+  }
+
+  @keyframes bounce {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(-10px); }
+  }
+
+  @media (max-width: 500px) {
+    select, button { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<h2>Delivery 45 - Υπολογιστής Κόστους</h2>
+
+<label for="regionType">Επιλογή Περιοχής:</label>
+<select id="regionType">
+  <option value="">-- Επιλέξτε Περιοχή --</option>
+  <option value="north">Βόρεια Προάστια</option>
+  <option value="attica">Υπόλοιπη Αττική</option>
+</select>
+
+<label for="location">Επιλογή Δήμου:</label>
+<select id="location">
+  <option value="">-- Επιλέξτε Δήμο --</option>
+</select>
+
+<button onclick="calculateCost()">Υπολογισμός Κόστους</button>
+<button onclick="resetMenu()">Επιστροφή στο Μενού</button>
+
+<div id="result"><div id="mapIcon"></div><span id="resultText"></span></div>
+
+<script>
+// Λίστες περιοχών με προκαθορισμένες αποστάσεις (km)
+const areas = {
+  north: {
+    "Μαρούσι": 7, "Κηφισιά": 10, "Νέα Ερυθραία": 12, "Εκάλη": 15, "Διόνυσος": 18,
+    "Άνοιξη": 20, "Σταμάτα": 22, "Πολιτεία": 9, "Πεύκη": 8, "Λυκόβρυση": 7,
+    "Μελίσσια": 10, "Βριλήσσια": 9, "Αγία Παρασκευή": 8, "Χαλάνδρι": 6,
+    "Φιλοθέη": 11, "Ψυχικό": 12, "Νέα Ιωνία": 14, "Ηράκλειο Αττικής": 13,
+    "Μεταμόρφωση": 10, "Παπάγου": 9, "Χολαργός": 8
+  },
+  attica: {
+    "Αθήνα Κέντρο": 0, "Πειραιάς": 12, "Γλυφάδα": 16, "Καλλιθέα": 11,
+    "Νέα Σμύρνη": 13, "Περιστέρι": 10, "Ίλιον": 12, "Πετρούπολη": 14,
+    "Χαϊδάρι": 15, "Αιγάλεω": 13, "Νίκαια": 12, "Κορυδαλλός": 13, "Άλιμος": 15,
+    "Ελληνικό": 17, "Βούλα": 18, "Βουλιαγμένη": 20, "Ηλιούπολη": 14,
+    "Βύρωνας": 7, "Ζωγράφου": 6, "Κερατσίνι": 13, "Δραπετσώνα": 14, "Σαλαμίνα": 25,
+    "Μαραθώνας": 35
+  }
+};
+
+// Ενημέρωση δήμων ανά τύπο περιοχής
+document.getElementById('regionType').addEventListener('change', updateLocationDropdown);
+
+function updateLocationDropdown() {
+  const type = document.getElementById('regionType').value;
+  const locSelect = document.getElementById('location');
+  locSelect.innerHTML = '<option value="">-- Επιλέξτε Δήμο --</option>';
+  if(type && areas[type]) {
+    for(const loc in areas[type]) {
+      const opt = document.createElement('option');
+      opt.value = loc;
+      opt.textContent = loc;
+      locSelect.appendChild(opt);
+    }
+  }
+}
+
+// Υπολογισμός κόστους με animation
+function calculateCost() {
+  const type = document.getElementById('regionType').value;
+  const loc = document.getElementById('location').value;
+  const resultDiv = document.getElementById('result');
+  const resultText = document.getElementById('resultText');
+  resultDiv.style.opacity = 0;
+  resultDiv.style.transform = 'translateY(-10px)';
+
+  if(!type || !loc) {
+    resultText.textContent = "Παρακαλώ επιλέξτε περιοχή και δήμο.";
+    resultDiv.style.opacity = 1;
+    resultDiv.style.transform = 'translateY(0)';
+    return;
+  }
+
+  const distance = areas[type][loc];
+  let cost = 10;
+  if(distance > 5) cost += (distance - 5) * 0.60;
+
+  setTimeout(() => {
+    resultText.textContent = `Η απόσταση είναι ${distance} km. Κόστος παράδοσης: €${cost.toFixed(2)}`;
+    resultDiv.style.opacity = 1;
+    resultDiv.style.transform = 'translateY(0)';
+  }, 300);
+}
+
+// Επαναφορά στο μενού
+function resetMenu() {
+  document.getElementById('regionType').value = '';
+  document.getElementById('location').innerHTML = '<option value="">-- Επιλέξτε Δήμο --</option>';
+  const resultText = document.getElementById('resultText');
+  resultText.textContent = '';
+  const resultDiv = document.getElementById('result');
+  resultDiv.style.opacity = 0;
+}
+</script>
+</body>
+</html>
